@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Nota Kain — POS</title>
+<style>
+  :root{
+    --paper:#fbfaf7;
+    --bg:#e7e4de;
+    --ink:#1a1a1a;
+    --muted:#777777;
+    --muted2:#666666;
+    --accent:#8b2e2e;
+    --accent-dark:#6f2222;
+    --input:#0000ff;
+    --yellow:#fffde7;
+    --border:#1a1a1a;
+    --ok:#2e7d32;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:24px 12px 60px;
+    background:var(--bg);
+    font-family:'Courier New', Courier, monospace;
+    color:var(--ink);
+  }
+  .panel{
+    max-width:420px;
+    margin:0 auto 18px;
+    background:#fff;
+    border-radius:14px;
+    padding:18px;
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+  }
+  .panel h1{
+    font-size:15px;
+    letter-spacing:.08em;
+    margin:0 0 12px;
+    color:var(--muted2);
+  }
+  .row{display:flex; gap:8px; flex-wrap:wrap;}
+  select, .btn{
+    font-family:inherit;
+    font-size:13px;
+    padding:9px 12px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    background:#f2f1ee;
+    cursor:pointer;
+  }
+  .btn-accent{
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    font-weight:bold;
+  }
+  .btn-accent:active{background:var(--accent-dark);}
+  .btn-ok{background:#2e7d32;color:#fff;border:none;font-weight:bold;}
+  .status{font-size:11px; color:var(--muted); margin-top:8px; min-height:14px;}
+
+  .receipt{
+    max-width:380px;
+    margin:0 auto;
+    background:var(--paper);
+    border-radius:4px;
+    box-shadow:0 4px 18px rgba(0,0,0,.15);
+    padding:22px 20px 18px;
+  }
+  .toko-logo{
+    display:block;
+    max-width:105px;
+    width:40%;
+    margin:0 auto 6px;
+  }
+  .toko-alamat{
+    text-align:center;
+    font-size:10.5px;
+    line-height:1.5;
+    font-style:italic;
+    color:var(--muted2);
+    background:var(--yellow);
+    border:none;
+    width:100%;
+    font-family:inherit;
+    padding:6px;
+    border-radius:2px;
+    resize:none;
+    height:auto;
+  }
+  .dashed{border-bottom:1px dashed var(--ink); margin:10px 0;}
+  .dotted{border-bottom:1px dotted #999; margin:6px 0;}
+  .meta-row{display:flex; justify-content:space-between; font-size:11px; color:var(--muted2);}
+  .customer-input{
+    font-family:inherit; font-size:11px; color:var(--input); text-align:right;
+    border:none; border-bottom:1px solid #cfcfcf; background:transparent;
+    width:60%; padding:1px 2px;
+  }
+
+  .kategori{margin-top:14px;}
+  .kategori-head{display:flex; justify-content:space-between; align-items:center;}
+  .kategori-name{
+    font-weight:bold; font-size:13px; border:none; background:transparent;
+    font-family:inherit; width:75%;
+  }
+  .del-kategori{color:var(--accent); background:none; border:none; font-weight:bold; cursor:pointer; font-size:14px;}
+
+  .item-row{display:flex; align-items:center; gap:6px; margin:5px 0; font-size:12px;}
+  .item-row .bullet{color:#999;}
+  .item-row input[type=number]{
+    font-family:inherit; font-size:12px; color:var(--input);
+    border:none; border-bottom:1px solid #cfcfcf; background:var(--yellow);
+    width:56px; text-align:right; padding:2px 4px; border-radius:2px;
+  }
+  .item-row .x-price{color:var(--muted);}
+  .item-row .del-item{margin-left:auto; color:var(--accent); background:none; border:none; cursor:pointer; font-size:13px;}
+  .item-row .subtotal{color:var(--muted2); font-size:11px; min-width:70px; text-align:right;}
+  select.unit{
+    font-family:inherit; font-size:12px; color:var(--ink);
+    border:none; border-bottom:1px dotted #999; border-radius:0;
+    background:transparent url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5'><path d='M0 0l4 5 4-5z' fill='%23999'/></svg>") no-repeat right center;
+    -webkit-appearance:none; appearance:none;
+    padding:0 12px 0 2px; cursor:pointer;
+  }
+  .bukti-cetak{display:none;}
+  .bukti-preview{display:block; max-width:100%; max-height:260px; border:1px solid #ddd; border-radius:6px;}
+
+  select.kategori-name{
+    -webkit-appearance:none; appearance:none; cursor:pointer; padding:2px 0; border-radius:0;
+    border-bottom:1px dotted #999; color:var(--ink);
+  }
+  select.roll-select{
+    font-family:inherit; font-size:11px; max-width:125px; min-width:0; flex:1;
+    border:none; border-bottom:1px dotted #999; border-radius:0; background:var(--yellow);
+    padding:3px 2px;
+  }
+  select.roll-select:disabled{background:#eee; color:#b3261e;}
+  .item-row input.yard:disabled{background:#eee;}
+  .item-row input.yard.invalid{background:#fdd; color:#b3261e;}
+  .peringatan{font-size:11px; color:#b3261e; margin-top:6px; min-height:14px;}
+  .k-line select.k-kode{flex:1; min-width:0; font-size:12px; padding:6px 4px;}
+  .k-line input.k-jml{width:80px; font-family:inherit; font-size:13px; padding:6px; border:1px solid #d6d3cb; border-radius:6px; text-align:right;}
+  .total-tbl td{padding:6px 2px;}
+  .total-tbl td.num{font-size:13px;}
+
+
+  /* ---------- Tampilan nota ala invoice minimalis ---------- */
+  .receipt{
+    font-family:'Helvetica Neue', Helvetica, Arial, 'Segoe UI', Roboto, sans-serif;
+    background:#f3f3f1; color:#111; padding:26px 22px 20px; max-width:400px;
+  }
+  .receipt input, .receipt textarea, .receipt select, .receipt button{font-family:inherit;}
+  .inv-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;}
+  .inv-brand{flex:1 1 200px; min-width:0;}
+  input.toko-name{
+    display:block; width:100%; padding:0; margin:0; border:none; background:transparent; color:#000;
+    font-family:'Arial Black', 'Helvetica Neue', Arial, sans-serif; font-style:italic; font-weight:900;
+    font-size:17px; line-height:1.05; letter-spacing:-.02em; text-transform:uppercase;
+  }
+  .toko-alamat{
+    text-align:left; font-style:normal; font-size:10px; font-weight:500; line-height:1.5; color:#222;
+    background:transparent; padding:5px 0 0; border-radius:0; overflow:hidden; resize:none;
+  }
+  .inv-title{text-align:right; font-size:12.5px; font-weight:700; letter-spacing:.05em; line-height:1.25; white-space:nowrap;}
+  .inv-no{font-size:11px; font-weight:600; letter-spacing:0; color:#222; margin-top:3px;}
+  .inv-meta{display:flex; justify-content:space-between; gap:12px; margin:18px 0 0; font-size:11px;}
+  .inv-col{display:flex; flex-direction:column; gap:3px; flex:1; min-width:0;}
+  .inv-col.r{text-align:right; flex:0 0 auto;}
+  .inv-col .lbl{color:#333; font-size:10.5px; font-weight:600;}
+  .inv-col{font-weight:500;}
+  .inv-meta .customer-input{width:100%; text-align:left; font-size:12.5px; font-weight:600; color:#000;}
+  .inv-sec{font-size:17px; font-weight:600; margin:22px 0 8px; letter-spacing:-.01em;}
+  .inv-sec.sm{font-size:12.5px; font-weight:700; margin:0 0 6px;}
+  .inv-line{border-bottom:1px solid #c9c9c6; margin:6px 0;}
+  .receipt .dotted{border-bottom:1px solid #d6d6d3; margin:8px 0;}
+  .receipt .kategori{margin-top:12px;}
+  .receipt .kategori-name{font-size:13px; font-weight:700; color:#000;}
+  .receipt .item-row, .receipt .sum-row{color:#111; font-weight:500;}
+  .receipt .item-row input, .receipt .item-row select, .receipt .harga-yard{font-weight:600;}
+  .receipt .item-row input[type=number], .receipt .harga-yard, .receipt .customer-input{
+    background:transparent; color:#111; border-bottom:1px solid #cfcfcc;
+  }
+  .receipt .sum-row b{font-weight:700;}
+  .receipt .total-row{font-size:15px; font-weight:700; margin:10px 0;}
+  .inv-foot{display:flex; gap:16px; margin-top:16px; flex-wrap:wrap;}
+  .inv-foot-l{flex:1 1 55%; min-width:0;}
+  .inv-foot-r{flex:1 1 38%; min-width:0;}
+  .inv-foot .meta-row{margin-top:4px; align-items:center; gap:6px;}
+  .inv-foot .meta-row span{color:#222; font-weight:600; white-space:nowrap;}
+  .inv-foot .customer-input{font-weight:600; color:#000;}
+  .rek-row{align-items:flex-start;}
+  .rek-teks{font-size:11px; font-weight:700; text-align:right; color:#000; line-height:1.35; word-break:break-word;}
+  .rek-teks.kosong{font-weight:500; color:#999; font-style:italic;}
+  .inv-foot .customer-input{width:62%; text-align:right;}
+  .receipt .thanks{text-align:left; font-style:normal; font-size:10px; font-weight:500; line-height:1.5; color:#222; margin-top:0;}
+
+
+  /* ---------- Tab Owner: gaya sama dengan nota ---------- */
+  #viewStok{font-family:'Helvetica Neue', Helvetica, Arial, 'Segoe UI', Roboto, sans-serif; color:#111;}
+  #viewStok input, #viewStok select, #viewStok textarea, #viewStok button, #viewStok table{font-family:inherit;}
+  #viewStok .card{
+    background:#f3f3f1; border-radius:4px; box-shadow:0 4px 18px rgba(0,0,0,.15);
+    padding:22px 22px 18px; max-width:600px;
+  }
+  #viewStok .card h2{
+    font-size:17px; font-weight:600; letter-spacing:-.01em; color:#000; margin:0 0 12px;
+    padding-bottom:8px; border-bottom:1px solid #c9c9c6;
+  }
+  #viewStok .card-head{border-bottom:1px solid #c9c9c6; margin-bottom:12px; padding-bottom:8px; align-items:flex-end;}
+  #viewStok .card-head h2{border:none; padding:0; margin:0;}
+  #viewStok .sub{color:#555; font-size:10.5px; font-weight:500;}
+  #viewStok .f-row label{color:#222; font-weight:600; font-size:11.5px;}
+  #viewStok .f-row input, #viewStok .f-row select{
+    background:transparent; border:none; border-bottom:1px solid #cfcfcc; border-radius:0;
+    font-size:13px; font-weight:600; color:#000; padding:6px 2px;
+  }
+  #viewStok .f-row input:focus, #viewStok .f-row select:focus{outline:none; border-bottom-color:#111;}
+  #viewStok .item-row{color:#111; font-weight:500;}
+  #viewStok .item-row input[type=number], #viewStok .k-line input.k-jml{
+    background:transparent; border:none; border-bottom:1px solid #cfcfcc; border-radius:0;
+    color:#000; font-weight:600; font-size:13px; padding:4px 2px; width:90px;
+  }
+  #viewStok .add-yard{color:#111; font-weight:600;}
+  #viewStok .tbl{font-size:12px;}
+  #viewStok .tbl th{color:#222; font-weight:600; font-size:11px; border-bottom:1px solid #c9c9c6; padding:6px 2px;}
+  #viewStok .tbl td{border-bottom:1px solid #dcdcd9; font-weight:500; padding:7px 2px;}
+  #viewStok .tbl tr.habis td{color:#aaa;}
+  #viewStok .total-tbl td{padding:9px 2px;}
+  #viewStok .in{color:#1b6e2a;} #viewStok .out{color:#b3261e;}
+  #viewStok .btn{border-radius:2px; font-weight:600; background:#e6e6e3; border:1px solid #c9c9c6; color:#111;}
+  #viewStok .btn-ok, #viewStok .btn-accent{background:#111; color:#fff; border:none; font-weight:700;}
+  #viewStok .btn-accent{background:#8b2e2e;}
+  #viewStok .status{color:#444; font-weight:500;}
+  #viewStok a{color:#111; font-weight:600;}
+  .tab-btn{font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;}
+
+  .add-yard{
+    color:var(--accent); font-size:12px; background:none; border:none;
+    cursor:pointer; padding:4px 0; text-decoration:underline; font-family:inherit;
+  }
+
+  .sum-row{display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted2); margin-top:4px;}
+  .sum-row b{color:var(--ink);}
+  .harga-yard{
+    font-family:inherit; font-size:12px; color:var(--input); text-align:right;
+    border:none; border-bottom:1px solid #cfcfcf; background:transparent;
+    width:110px; padding:2px 4px;
+  }
+
+  .add-kategori{
+    display:block; width:100%; margin-top:14px; padding:10px;
+    border:1px dashed #bbb; background:transparent; border-radius:4px;
+    color:var(--muted2); font-family:inherit; font-size:12px; cursor:pointer;
+  }
+
+  .total-row{display:flex; justify-content:space-between; font-size:16px; font-weight:bold; margin-top:14px;}
+  .thanks{text-align:center; font-size:11px; font-style:italic; color:var(--muted2); margin-top:14px;}
+
+  .riwayat{max-width:420px; margin:18px auto 0; background:#fff; border-radius:14px; padding:16px 18px;}
+  .riwayat h2{font-size:12px; letter-spacing:.06em; color:var(--muted2); margin:0 0 8px;}
+  .riwayat table{width:100%; border-collapse:collapse; font-size:11px;}
+  .riwayat td, .riwayat th{padding:4px 2px; border-bottom:1px dotted #ddd; text-align:left;}
+  .riwayat th{color:var(--muted); font-weight:normal;}
+  .riwayat td.num{text-align:right;}
+
+  /* ---------- Tab Nota / Stok ---------- */
+  .tabs{max-width:420px; margin:0 auto 14px; display:flex; gap:8px;}
+  .tab-btn{
+    flex:1; font-family:inherit; font-size:13px; font-weight:bold; padding:10px;
+    border-radius:10px; border:1px solid #cfccc4; background:#f2f1ee; color:var(--muted2); cursor:pointer;
+  }
+  .tab-btn.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+
+  /* ---------- Halaman Stok ---------- */
+  .card{
+    max-width:560px; margin:0 auto 14px; background:#fff; border-radius:14px;
+    padding:16px 18px; box-shadow:0 2px 10px rgba(0,0,0,.08);
+  }
+  .card h2{font-size:12px; letter-spacing:.06em; color:var(--muted2); margin:0 0 10px;}
+  .f-row{display:flex; gap:8px; margin-bottom:8px; align-items:center;}
+  .f-row label{font-size:11px; color:var(--muted2); width:92px; flex-shrink:0;}
+  .f-row input, .f-row select{
+    flex:1; min-width:0; font-family:inherit; font-size:13px; padding:7px 8px;
+    border:1px solid #d6d3cb; border-radius:6px; background:#fff;
+  }
+  .tbl{width:100%; border-collapse:collapse; font-size:11.5px;}
+  .tbl th{color:var(--muted); font-weight:normal; text-align:left; padding:4px 2px; border-bottom:1px solid #e5e2db;}
+  .tbl td{padding:5px 2px; border-bottom:1px dotted #ddd; vertical-align:top;}
+  .tbl .num{text-align:right; white-space:nowrap;}
+  .tbl tr.habis td{color:#aaa;}
+  .sub{font-size:10px; color:var(--muted);}
+  .in{color:#2e7d32;} .out{color:#b3261e;}
+  .m-yard{width:80px !important;}
+  .card-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+  .card-head h2{margin:0;}
+
+  @media print{
+    body{background:#fff; padding:0;}
+    .tabs, #viewStok{display:none !important;}
+    .panel, .riwayat{display:none;}
+    .receipt{box-shadow:none; margin:0; width:100%; max-width:none; padding:0;}
+    body[data-kertas="a7"] .bukti-cetak.ada{width:auto; max-width:100%; max-height:28mm; object-fit:contain; margin:6px auto 0;}
+    body[data-kertas="a6"] .bukti-cetak.ada{width:auto; max-width:100%; max-height:42mm; object-fit:contain; margin:8px auto 0;}
+    .del-item, .del-kategori, .add-yard, .add-kategori, .roll-select{display:none !important;}
+    .receipt{background:#fff !important;}
+    body[data-kertas="a7"] input.toko-name{font-size:13px;}
+    body[data-kertas="a7"] .inv-title{font-size:9.5px;}
+    body[data-kertas="a7"] .toko-alamat, body[data-kertas="a7"] .thanks{font-size:7.5px;}
+    body[data-kertas="58"] .inv-head, body[data-kertas="80"] .inv-head{flex-direction:column; gap:4px;}
+    body[data-kertas="58"] .inv-title, body[data-kertas="80"] .inv-title{text-align:left;}
+    body[data-kertas="58"] input.toko-name{font-size:13px;}
+    body[data-kertas="58"] .inv-foot{flex-direction:column; gap:8px;}
+    body.nota-tidak-valid .receipt{display:none !important;}
+    .item-row.kosong, .kategori.kosong{display:none !important;}
+    .yard::placeholder{color:transparent;}
+    select.kategori-name{border:none !important; background-image:none !important; padding:0 !important;}
+    .kategori-name, .toko-name, .toko-alamat, #namaCustomer, #payment,
+    .yard, .harga-yard{
+      border:none !important; background:transparent !important; outline:none !important;
+    }
+    select.unit{border:none !important; background-image:none !important; padding:0 !important;}
+    .print-hide{display:none !important;}
+    .bukti-cetak.ada{display:block !important; width:100%; margin:8px 0 0;}
+  }
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+
+  <!-- ============ TAB (tidak ikut tercetak) ============ -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tabNota" onclick="tampilTab('nota')">🧾 Nota</button>
+    <button class="tab-btn" id="tabStok" onclick="tampilTab('stok')">🔒 Owner</button>
+  </div>
+
+  <datalist id="dlKain"></datalist>
+  <datalist id="dlKainNota"></datalist>
+  <datalist id="dlSupplier"></datalist>
+  <datalist id="dlBank">
+    <option value="BCA"><option value="BRI"><option value="BNI"><option value="Mandiri">
+    <option value="BSI"><option value="CIMB Niaga"><option value="Permata"><option value="BTN">
+    <option value="Danamon"><option value="Bank Jago"><option value="SeaBank"><option value="BJB">
+    <option value="Bank Mega"><option value="OCBC">
+  </datalist>
+
+  <div id="viewNota">
+
+  <!-- ============ PANEL KONTROL (tidak ikut tercetak) ============ -->
+  <div class="panel">
+    <h1>NOTA — PENGATURAN &amp; SINKRONISASI</h1>
+    <div class="row">
+      <select id="paperWidth" onchange="terapkanKertas()">
+        <option value="a6">Kertas HVS A6</option>
+        <option value="a7">Kertas HVS A7</option>
+        <option value="80">Kertas 80mm</option>
+        <option value="58">Kertas 58mm</option>
+      </select>
+      <button class="btn" onclick="tambahKategori()">+ Barang</button>
+      <button class="btn" onclick="cetakNota()">Cetak</button>
+      <button class="btn btn-ok" onclick="simpanTransaksi()">💾 Simpan &amp; Sinkron</button>
+      <button class="btn" onclick="resetNota()">🔄 Reset</button>
+    </div>
+    <div class="status" id="status">Menyiapkan nomor nota…</div>
+    <div class="peringatan" id="notaInfo"></div>
+  </div>
+
+  <!-- ============ NOTA (ini yang tercetak) ============ -->
+  <div class="receipt" id="receipt">
+
+    <div class="inv-head">
+      <div class="inv-brand">
+        <input type="text" class="toko-name" id="tokoNama" value="Dians Jaya Textile" autocomplete="off" aria-label="Nama toko">
+        <textarea class="toko-alamat" id="tokoAlamat" rows="5">Aneka Sandang Depan Pasar, Jl. Margasari - Jatibarang Raya Susukan, Tegalgubug, Kec. Arjawinangun, Kabupaten Cirebon, Jawa Barat 45162
++62 812-2202-4411</textarea>
+      </div>
+      <div class="inv-title">
+        NOTA PEMBELIAN
+        <div class="inv-no">#<b id="noNota">…</b></div>
+      </div>
+    </div>
+
+    <div class="inv-meta">
+      <div class="inv-col">
+        <span class="lbl">Customer</span>
+        <input type="text" id="namaCustomer" class="customer-input" placeholder="Nama customer">
+      </div>
+      <div class="inv-col r">
+        <span class="lbl">Tanggal</span>
+        <span id="tglNota"></span>
+      </div>
+    </div>
+
+    <div class="inv-sec">Rincian Barang</div>
+    <div class="inv-line"></div>
+
+    <div id="kategoriContainer"></div>
+
+    <button class="add-kategori" onclick="tambahKategori()">+ Tambah Barang</button>
+
+    <div class="inv-line" style="margin-top:14px;"></div>
+    <div class="total-row">
+      <span>Total</span>
+      <span>Rp <span id="grandTotal">0</span></span>
+    </div>
+    <div class="inv-line"></div>
+
+    <div class="inv-foot">
+      <div class="inv-foot-l">
+        <div class="inv-sec sm">Pembayaran</div>
+        <div class="meta-row rek-row" id="rowRek">
+          <span>No. Rek</span>
+          <b id="rekTeks" class="rek-teks"></b>
+        </div>
+        <div class="meta-row">
+          <span>Payment</span>
+          <input type="text" id="payment" class="customer-input" placeholder="Cash / Transfer / dll">
+        </div>
+      </div>
+      <div class="inv-foot-r">
+        <div class="inv-sec sm">Catatan</div>
+        <div class="thanks">Terima kasih atas pembelian Anda.</div>
+      </div>
+    </div>
+
+    <img id="buktiCetak" class="bukti-cetak" alt="Bukti transfer">
+  </div>
+
+  <!-- ============ BUKTI TRANSFER (tidak ikut tercetak) ============ -->
+  <div class="panel" id="panelBukti" style="margin-top:18px;">
+    <h1>BUKTI TRANSFER (OPSIONAL)</h1>
+    <input type="file" id="buktiFile" accept="image/*" hidden onchange="buktiDipilih(this)">
+    <div id="buktiKosong">
+      <button class="btn" type="button" onclick="pilihBukti()">📷 Unggah bukti transfer</button>
+    </div>
+    <div id="buktiAda" style="display:none">
+      <img id="buktiPreview" class="bukti-preview" alt="Bukti transfer">
+      <div class="row" style="margin-top:8px;">
+        <button class="btn" type="button" onclick="pilihBukti()">🔄 Ganti gambar</button>
+        <button class="btn" type="button" onclick="hapusBukti()">🗑️ Hapus</button>
+      </div>
+    </div>
+    <div class="status" id="statusBukti">Ikut tercetak di nota dan terkirim saat “Simpan &amp; Sinkron”.</div>
+  </div>
+
+  </div><!-- /viewNota -->
+
+  <!-- ============ HALAMAN STOK ============ -->
+  <div id="viewStok" style="display:none">
+
+    <!-- Pintu PIN: kasir hanya melihat ini -->
+    <div class="card" id="ownerGate">
+      <h2>🔒 Khusus Owner</h2>
+      <div class="sub" style="margin-bottom:10px;">Stok, barang masuk/keluar, supplier, harga beli, dan riwayat transaksi hanya bisa dibuka dengan PIN owner.</div>
+      <div class="f-row"><label>PIN owner</label>
+        <input type="password" id="pinInput" autocomplete="off" onkeydown="if(event.key==='Enter') bukaKunci()">
+      </div>
+      <button class="btn btn-accent" id="btnBuka" type="button" onclick="bukaKunci()">Buka</button>
+      <div class="status" id="statusGate"></div>
+    </div>
+
+    <div id="ownerContent" style="display:none">
+
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <span class="sub">🔓 Mode owner aktif. Terkunci otomatis setelah 10 menit tanpa aktivitas.</span>
+      <button class="btn" type="button" onclick="kunciOwner('Terkunci.')">🔒 Kunci</button>
+    </div>
+
+    <div class="card">
+      <h2>Total Keseluruhan</h2>
+      <table class="tbl total-tbl">
+        <tbody id="totalBody"><tr><td>Memuat…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Rekening Pembayaran</h2>
+      <div class="sub" style="margin-bottom:8px;">Tercetak di semua nota dan tidak bisa diubah dari halaman nota.</div>
+      <div class="f-row"><label>Bank</label><input type="text" id="rBank" list="dlBank" placeholder="mis. BCA" autocomplete="off" oninput="previewRekening()"></div>
+      <div class="f-row"><label>No. Rek</label><input type="text" id="rNoRek" inputmode="numeric" placeholder="mis. 13463782" autocomplete="off" oninput="previewRekening()"></div>
+      <div class="f-row"><label>Nama pemilik</label><input type="text" id="rNama" placeholder="mis. Ridwan Dwi" autocomplete="off" oninput="previewRekening()"></div>
+      <div class="sub" style="margin:6px 0 10px;">Tampil di nota: <b id="rPreview">–</b></div>
+      <button class="btn btn-ok" id="btnRek" type="button" onclick="simpanRekeningOwner()">💾 Simpan Rekening</button>
+      <div class="status" id="statusRek"></div>
+    </div>
+
+    <div class="card">
+      <h2>Ringkasan Stok Tersedia</h2>
+      <table class="tbl">
+        <thead><tr><th>Kain</th><th class="num">Roll</th><th class="num">Sisa</th></tr></thead>
+        <tbody id="ringkasanBody"><tr><td colspan="3">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>📥 Barang Masuk</h2>
+      <div class="f-row"><label>Tanggal</label><input type="date" id="mTanggal"></div>
+      <div class="f-row"><label>Nama kain</label><input type="text" id="mKain" list="dlKain" placeholder="mis. Rayyon" autocomplete="off"></div>
+      <div class="f-row"><label>Supplier</label><input type="text" id="mSupplier" list="dlSupplier" placeholder="Nama supplier" autocomplete="off"></div>
+      <div class="f-row"><label>Satuan</label>
+        <select id="mSatuan" onchange="gantiSatuanMasuk()">
+          <option value="yard">yard</option><option value="kg">kg</option><option value="meter">meter</option>
+        </select>
+      </div>
+      <div class="f-row"><label id="lblMHarga">Harga beli /yard</label><input type="text" id="mHarga" inputmode="numeric" placeholder="0" oninput="formatHargaInput(this); hitungMasuk()"></div>
+      <div class="sub" id="lblMRoll" style="margin:10px 0 2px;">Yard tiap roll (satu baris = satu roll):</div>
+      <div id="masukRolls"></div>
+      <button class="add-yard" type="button" onclick="tambahRollMasuk()">+ tambah roll</button>
+      <div class="sub" id="masukRingkas" style="margin:6px 0 10px;"></div>
+      <button class="btn btn-ok" id="btnMasuk" type="button" onclick="simpanMasuk()">💾 Simpan Barang Masuk</button>
+      <div class="status" id="statusMasuk"></div>
+    </div>
+
+    <div class="card">
+      <h2>📤 Barang Keluar (Manual)</h2>
+      <div class="f-row"><label>Tanggal</label><input type="date" id="kTanggal"></div>
+      <div class="f-row"><label>Nama kain</label><input type="text" id="kKain" list="dlKain" placeholder="mis. Rayyon" autocomplete="off" oninput="hitungKeluar()"></div>
+      <div class="f-row"><label>Satuan</label>
+        <select id="kSatuan" onchange="gantiSatuanKeluar()">
+          <option value="yard">yard</option><option value="kg">kg</option><option value="meter">meter</option>
+        </select>
+      </div>
+      <div class="f-row"><label>Alasan</label>
+        <select id="kAlasan">
+          <option>Rusak / Cacat</option>
+          <option>Sampel</option>
+          <option>Retur ke supplier</option>
+          <option>Hilang</option>
+          <option>Terjual</option>
+          <option>Lainnya</option>
+        </select>
+      </div>
+      <div class="f-row"><label>Keterangan</label><input type="text" id="kKet" placeholder="(opsional)"></div>
+      <div class="sub" id="lblKRoll" style="margin:10px 0 2px;">Yard yang keluar (satu baris = satu pengambilan):</div>
+      <div id="keluarLines"></div>
+      <button class="add-yard" type="button" onclick="tambahBarisKeluar()">+ tambah roll</button>
+      <div class="sub" id="keluarRingkas" style="margin:6px 0 10px;"></div>
+      <button class="btn btn-accent" id="btnKeluar" type="button" onclick="simpanKeluar()">Catat Barang Keluar</button>
+      <div class="status" id="statusKeluar"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Daftar Roll</h2>
+        <label class="sub"><input type="checkbox" id="showHabis" onchange="renderOwner()"> tampilkan roll habis</label>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Roll</th><th>Kain</th><th class="num">Sisa / Awal</th><th class="num">Harga beli</th></tr></thead>
+        <tbody id="rollBody"><tr><td colspan="4">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Riwayat Transaksi Terbaru</h2>
+      <table class="tbl">
+        <thead><tr><th>No</th><th>Tgl / Customer</th><th class="num">Total</th><th class="num">Untung</th><th class="num">Bukti</th></tr></thead>
+        <tbody id="riwayatBody"><tr><td colspan="5">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>📥 Riwayat Barang Masuk</h2>
+      <table class="tbl">
+        <thead><tr><th>Waktu</th><th>Keterangan</th><th>Roll</th><th class="num">Jumlah</th></tr></thead>
+        <tbody id="gerakMasukBody"><tr><td colspan="4">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>📤 Riwayat Barang Keluar</h2>
+      <table class="tbl">
+        <thead><tr><th>Waktu</th><th>Jenis</th><th>Roll</th><th class="num">Jumlah</th></tr></thead>
+        <tbody id="gerakKeluarBody"><tr><td colspan="4">Memuat…</td></tr></tbody>
+      </table>
+    </div>
+
+    </div><!-- /ownerContent -->
+
+  </div><!-- /viewStok -->
+
+<script>
+/* =====================================================================
+   GANTI URL INI dengan Web App URL hasil deploy Google Apps Script Anda.
+   Lihat SETUP_GUIDE.md langkah 4.
+   ===================================================================== */
+const API_URL = "PASTE_URL_WEB_APP_ANDA_DI_SINI";
+
+let kategoriCount = 0;
+let itemCount = 0;
+
+function formatRp(n){
+  return (n||0).toLocaleString('id-ID');
+}
+
+// Format input harga sambil diketik: 15500 -> 15.500 (format ribuan Indonesia)
+function formatHargaInput(el){
+  const raw = el.value.replace(/\D/g, ''); // buang semua selain angka
+  el.dataset.raw = raw;
+  el.value = raw ? Number(raw).toLocaleString('id-ID') : '';
+}
+
+function ambilAngkaHarga(el){
+  return parseInt(el.dataset.raw || el.value.replace(/\D/g, ''), 10) || 0;
+}
+
+function round2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+
+/* ---------- Stok untuk kasir (nama kain + sisa saja) ---------- */
+let stokKasir = null;      // null = belum termuat; [] = stok kosong
+let stokKasirJson = '';
+
+function daftarKain(){
+  const m = {};
+  (stokKasir || []).forEach(r => { const k = norm(r.kain); if (!m[k]) m[k] = r.kain; });
+  return Object.values(m).sort((a, b) => a.localeCompare(b));
+}
+function rollsUntuk(kain, sat){
+  return (stokKasir || []).filter(r => norm(r.kain) === norm(kain) && r.satuan === sat);
+}
+function satuanTersedia(kain){ return SATUAN.filter(u => rollsUntuk(kain, u).length); }
+
+// Saran nama kain di kolom nama (diambil dari stok yang masih ada)
+function isiSaranKain(){
+  $id('dlKainNota').innerHTML = daftarKain().map(n => `<option value="${esc(n)}">`).join('');
+}
+
+// Satuan bebas dipilih; kolom jumlah menampilkan batas stok kain tsb. (hanya petunjuk)
+function segarkanKategori(kat){
+  const kain = kat.querySelector('.kategori-name').value.trim();
+  const sat = satuanKategori(kat);
+  kat.querySelectorAll('select.unit').forEach(s => { s.innerHTML = opsiSatuan(sat); s.value = sat; });
+  const total = kain ? rollsUntuk(kain, sat).reduce((a, r) => a + r.sisa, 0) : 0;
+  kat.querySelectorAll('input.yard').forEach(i => { i.placeholder = total > 0 ? 'maks ' + fmtYd(total) : '0'; });
+}
+
+function segarkanNota(){
+  isiSaranKain();
+  document.querySelectorAll('.kategori').forEach(kat => segarkanKategori(kat));
+  hitungUlang();
+}
+
+function gantiKain(kid){
+  const kat = document.getElementById(kid);
+  if (!kat) return;
+  segarkanKategori(kat);
+  hitungUlang();
+}
+
+async function muatStokKasir(){
+  try{
+    const res = await fetch(API_URL + '?action=stokTersedia');
+    const r = await res.json();
+    if (!(r.v >= 5) || !Array.isArray(r.rolls)){
+      $id('status').textContent = '❌ Server belum diperbarui. Tempel Code.gs terbaru lalu Deploy > Manage deployments > Edit > New version.';
+      return;
+    }
+    const j = JSON.stringify(r.rolls);
+    if (stokKasir !== null && j === stokKasirJson) return;
+    stokKasirJson = j;
+    stokKasir = r.rolls;
+    segarkanNota();
+  }catch(err){
+    if (stokKasir === null){ hitungUlang(); }
+  }
+}
+
+function buatBarisItem(kategoriId){
+  itemCount++;
+  const id = 'item-' + itemCount;
+  const kat = document.getElementById(kategoriId);
+  const div = document.createElement('div');
+  div.className = 'item-row kosong';
+  div.id = id;
+  div.innerHTML = `
+    <span class="bullet">•</span>
+    <input type="number" class="yard" placeholder="0" step="any" min="0" inputmode="decimal" oninput="hitungUlang()">
+    <select class="unit" onchange="gantiSatuan('${kategoriId}', this.value)"></select>
+    <button class="del-item" onclick="document.getElementById('${id}').remove(); hitungUlang();">✕</button>
+  `;
+  document.getElementById('items-' + kategoriId).appendChild(div);
+  segarkanKategori(kat);
+}
+
+function tambahKategori(){
+  kategoriCount++;
+  const kid = 'kat-' + kategoriCount;
+  const wrap = document.createElement('div');
+  wrap.className = 'kategori kosong';
+  wrap.id = kid;
+  wrap.dataset.satuan = 'yard';
+  wrap.innerHTML = `
+    <div class="kategori-head">
+      <input class="kategori-name" list="dlKainNota" placeholder="Nama Kain" autocomplete="off" oninput="gantiKain('${kid}')">
+      <button class="del-kategori" onclick="document.getElementById('${kid}').remove(); hitungUlang();">✕</button>
+    </div>
+    <div id="items-${kid}"></div>
+    <button class="add-yard" onclick="buatBarisItem('${kid}')">+ tambah roll</button>
+    <div class="sum-row"><span class="lblTotal">Total Yard</span><b class="totYard">0,0 yard</b></div>
+    <div class="sum-row">
+      <span class="lblHarga">Harga /yard</span>
+      <input type="text" class="harga-yard" placeholder="0" inputmode="numeric"
+             oninput="formatHargaInput(this); hitungUlang()">
+    </div>
+    <div class="sum-row"><span><b>Harga Total</b></span><b class="totHarga">Rp 0</b></div>
+    <div class="dotted"></div>
+  `;
+  document.getElementById('kategoriContainer').appendChild(wrap);
+  buatBarisItem(kid);
+  hitungUlang();
+}
+
+function hitungUlang(){
+  let grand = 0;
+  document.querySelectorAll('.kategori').forEach(kat => {
+    let totYard = 0;
+    kat.querySelectorAll('.item-row').forEach(row => {
+      const yard = parseFloat(row.querySelector('.yard').value) || 0;
+      row.classList.toggle('kosong', !(yard > 0));
+      totYard += yard;
+    });
+    kat.classList.toggle('kosong', !(totYard > 0));
+    const hargaYard = ambilAngkaHarga(kat.querySelector('.harga-yard'));
+    const totHarga = Math.round(totYard * hargaYard);
+    const sat = satuanKategori(kat);
+    kat.querySelector('.lblTotal').textContent = 'Total ' + kapital(sat);
+    kat.querySelector('.lblHarga').textContent = 'Harga /' + sat;
+    kat.querySelector('.totYard').textContent = fmtQty(totYard) + ' ' + sat;
+    kat.querySelector('.totHarga').textContent = 'Rp ' + formatRp(totHarga);
+    grand += totHarga;
+  });
+  document.getElementById('grandTotal').textContent = formatRp(grand);
+  const v = validasiNota();
+  document.body.classList.toggle('nota-tidak-valid', !v.ok);
+  $id('notaInfo').textContent = v.ok ? '' : '⚠ ' + v.pesan;
+}
+
+// Nota hanya boleh disimpan/dicetak kalau stok kain itu ada dan cukup.
+// Roll dipilih otomatis oleh sistem (roll tertua/kode terkecil dihabiskan dulu), jadi kasir cukup mengisi angka.
+function alokasiNota(){
+  if (stokKasir === null) return { ok: false, pesan: 'Stok belum termuat. Cek koneksi / API_URL.', alokasi: {} };
+  const sisa = {};
+  stokKasir.forEach(r => { sisa[r.kode] = r.sisa; });
+  const urut = stokKasir.slice().sort((a, b) => a.kode.localeCompare(b.kode));
+  const alokasi = {};
+  let adaIsi = false, pesan = '';
+  document.querySelectorAll('.kategori').forEach(kat => {
+    const kain = kat.querySelector('.kategori-name').value.trim();
+    const sat = satuanKategori(kat);
+    let butuh = 0;
+    const inputs = [];
+    kat.querySelectorAll('.item-row .yard').forEach(inp => {
+      inp.classList.remove('invalid');
+      const q = parseFloat(inp.value) || 0;
+      if (q > 0){ butuh = round2(butuh + q); inputs.push(inp); }
+    });
+    if (!(butuh > 0)) return;
+    adaIsi = true;
+    const tanda = () => inputs.forEach(i => i.classList.add('invalid'));
+    if (!kain){ tanda(); pesan = pesan || 'Isi nama kain.'; return; }
+    const rolls = urut.filter(r => norm(r.kain) === norm(kain) && r.satuan === sat && sisa[r.kode] > 0.001);
+    if (!rolls.length){
+      tanda();
+      const ada = satuanTersedia(kain);
+      pesan = pesan || (ada.length
+        ? 'Stok "' + kain + '" dalam ' + sat + ' tidak ada (tersedia dalam ' + ada.join(', ') + ').'
+        : 'Stok "' + kain + '" tidak ada.');
+      return;
+    }
+    const total = round2(rolls.reduce((a, r) => a + sisa[r.kode], 0));
+    if (butuh > total + 0.001){
+      tanda();
+      pesan = pesan || 'Stok "' + kain + '" tidak cukup (sisa ' + fmtYd(total) + ' ' + sat + ').';
+      return;
+    }
+    let kurang = butuh;
+    const pakai = [];
+    for (const r of rolls){
+      if (kurang <= 0.0001) break;
+      const ambil = round2(Math.min(sisa[r.kode], kurang));
+      if (ambil > 0){ pakai.push({ kode: r.kode, jumlah: ambil }); sisa[r.kode] = round2(sisa[r.kode] - ambil); kurang = round2(kurang - ambil); }
+    }
+    alokasi[kat.id] = pakai;
+  });
+  if (!adaIsi) return { ok: false, pesan: 'Isi nama kain dan jumlahnya. Barang yang stoknya habis tidak bisa dipakai.', alokasi: {} };
+  if (pesan) return { ok: false, pesan: pesan, alokasi: {} };
+  return { ok: true, pesan: '', alokasi: alokasi };
+}
+const validasiNota = alokasiNota;
+
+function cetakNota(){
+  const v = validasiNota();
+  if (!v.ok){ $id('status').textContent = '❌ Tidak bisa dicetak: ' + v.pesan; return; }
+  window.print();
+}
+
+function kumpulkanData(){
+  const alo = alokasiNota();
+  const items = [];
+  const perSatuan = {};
+  let totalHarga = 0;
+  document.querySelectorAll('.kategori').forEach(kat => {
+    const ketik = kat.querySelector('.kategori-name').value.trim();
+    const namaKain = daftarKain().find(n => norm(n) === norm(ketik)) || ketik; // pakai penulisan di stok
+    const rolls = {};
+    (alo.alokasi[kat.id] || []).forEach(a => { rolls[a.kode] = a.jumlah; });
+    let jumlah = 0;
+    kat.querySelectorAll('.item-row').forEach(row => { jumlah += parseFloat(row.querySelector('.yard').value) || 0; });
+    if (jumlah > 0 && namaKain && alo.alokasi[kat.id]){
+      const hargaYard = ambilAngkaHarga(kat.querySelector('.harga-yard'));
+      const subtotal = Math.round(jumlah * hargaYard);
+      const sat = satuanKategori(kat);
+      items.push({
+        kain: namaKain, jumlah: round2(jumlah), satuan: sat, harga: hargaYard, subtotal: subtotal,
+        rolls: Object.keys(rolls).map(k => ({ kode: k, jumlah: rolls[k] }))
+      });
+      perSatuan[sat] = (perSatuan[sat] || 0) + jumlah;
+      totalHarga += subtotal;
+    }
+  });
+  const ringkas = SATUAN.filter(u => perSatuan[u] > 0)
+    .map(u => String(Math.round(perSatuan[u] * 100) / 100).replace('.', ',') + ' ' + u)
+    .join(' + ');
+  return {
+    noNota: document.getElementById('noNota').textContent,
+    tanggal: document.getElementById('tglNota').textContent,
+    toko: ($id('tokoNama').value || '').trim() || 'Dians Jaya Textile',
+    alamat: document.getElementById('tokoAlamat').value,
+    customer: document.getElementById('namaCustomer').value || '-',
+    payment: document.getElementById('payment').value || '-',
+    items: items,
+    total: { harga: totalHarga, ringkas: ringkas },
+    bukti: buktiData
+  };
+}
+
+async function ambilNomorNota(){
+  const statusEl = document.getElementById('status');
+  try{
+    const res = await fetch(API_URL + '?action=lastNota');
+    const data = await res.json();
+    document.getElementById('noNota').textContent =
+      String(data.nextNota).padStart(3, '0');
+    statusEl.textContent = 'Siap. Nomor nota tersinkron dari server.';
+  }catch(err){
+    document.getElementById('noNota').textContent = '001';
+    statusEl.textContent = 'Offline — nomor nota belum tersinkron (cek API_URL).';
+  }
+}
+
+async function simpanTransaksi(){
+  if (sedangMenyimpan) return; // cegah tap ganda
+  const statusEl = document.getElementById('status');
+  const v = validasiNota();
+  if (!v.ok){
+    statusEl.textContent = '❌ Tidak bisa disimpan: ' + v.pesan;
+    return;
+  }
+  const data = kumpulkanData();
+  if (data.items.length === 0){
+    statusEl.textContent = 'Isi minimal satu barang sebelum menyimpan.';
+    return;
+  }
+  sedangMenyimpan = true;
+  statusEl.textContent = data.bukti ? 'Menyimpan ke Google Sheets & mengunggah bukti…' : 'Menyimpan ke Google Sheets…';
+  try{
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' }, // hindari CORS preflight
+      body: JSON.stringify(data)
+    });
+    const result = await res.json(); // benar-benar baca jawaban dari Apps Script
+
+    if (result.status === 'ok') {
+      statusEl.textContent = '✅ Tersimpan sebagai nota No. ' + result.noNota;
+      if (ownerPin) muatRiwayatOwner();
+      await ambilNomorNota(); // siapkan nomor nota berikutnya
+      await muatStokKasir();  // stok sudah berkurang
+      statusEl.textContent = '✅ Tersimpan sebagai nota No. ' + result.noNota + ' — stok berkurang otomatis, nota berikutnya siap.';
+      resetNota(true); // langsung kosongkan nota, siap transaksi berikutnya
+    } else {
+      statusEl.textContent = '❌ Ditolak server: ' + (result.message || 'alasan tidak diketahui');
+      muatStokKasir(); // kemungkinan stok berubah (dipakai kasir lain)
+    }
+  }catch(err){
+    statusEl.textContent = '❌ Gagal menyimpan — respons server bukan JSON atau tidak bisa diakses (' + err.message + ').';
+  } finally {
+    sedangMenyimpan = false;
+  }
+}
+
+// Kosongkan nota. setelahSimpan=true dipanggil otomatis setelah berhasil simpan,
+// supaya pesan status "Tersimpan..." tidak langsung tertimpa.
+function resetNota(setelahSimpan){
+  document.getElementById('kategoriContainer').innerHTML = '';
+  document.getElementById('namaCustomer').value = '';
+  document.getElementById('payment').value = '';
+  hapusBukti();
+  tambahKategori();
+  if (!setelahSimpan){
+    document.getElementById('status').textContent = 'Nota dikosongkan. Siap transaksi baru.';
+  }
+}
+
+/* =====================================================================
+   STOK PER ROLL
+   ===================================================================== */
+const $id = id => document.getElementById(id);
+const norm = s => String(s == null ? '' : s).trim().toLowerCase();
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtYd(n){ return Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }); }
+function tglIdDariInput(v){ if (!v) return ''; const [y, m, d] = v.split('-'); return d + '/' + m + '/' + y; }
+
+let tabAktif = 'nota';
+let sedangMenyimpan = false;
+
+async function kirim(body){
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' }, // hindari CORS preflight
+    body: JSON.stringify(body)
+  });
+  return await res.json();
+}
+
+function tampilTab(nama){
+  tabAktif = nama;
+  $id('viewNota').style.display = nama === 'nota' ? '' : 'none';
+  $id('viewStok').style.display = nama === 'stok' ? '' : 'none';
+  $id('tabNota').classList.toggle('active', nama === 'nota');
+  $id('tabStok').classList.toggle('active', nama === 'stok');
+  if (nama === 'stok' && ownerPin){ lastAktivitas = Date.now(); muatOwner(); muatGerak(); muatRiwayatOwner(); }
+  if (nama === 'nota'){ muatStokKasir(); muatRekeningServer(); }
+}
+
+const unik = arr => [...new Set(arr.filter(x => x && x !== '-'))].sort();
+
+function perbaruiSaran(){
+  const namaKain = unik(ownerRolls.map(r => r.kain));
+  $id('dlKain').innerHTML = namaKain.map(x => `<option value="${esc(x)}">`).join('');
+  $id('dlSupplier').innerHTML = unik(ownerRolls.map(r => r.supplier)).map(x => `<option value="${esc(x)}">`).join('');
+}
+
+/* ---------- Mode OWNER (PIN dicek di server) ---------- */
+let ownerPin = '';        // hanya di memori: hilang kalau halaman di-refresh
+let ownerRolls = [];      // data lengkap roll, hanya terisi setelah PIN benar
+let lastOwnerJson = '';
+let ownerTotal = null;     // total keseluruhan dari riwayat transaksi (penjualan, untung)
+let lastAktivitas = Date.now();
+const IDLE_KUNCI_MS = 10 * 60 * 1000;
+const ownerAda = () => ownerRolls.filter(r => r.yardSisa > 0.001);
+
+function tampilOwner(terbuka){
+  $id('ownerGate').style.display = terbuka ? 'none' : '';
+  $id('ownerContent').style.display = terbuka ? '' : 'none';
+  $id('tabStok').textContent = terbuka ? '📦 Owner' : '🔒 Owner';
+}
+
+function kunciOwner(pesan){
+  ownerPin = ''; ownerRolls = []; lastOwnerJson = ''; ownerTotal = null;
+  // kosongkan tampilan supaya tidak ada data tersisa di halaman
+  ['ringkasanBody', 'rollBody', 'gerakMasukBody', 'gerakKeluarBody', 'keluarLines', 'dlSupplier', 'totalBody',
+   'statusMasuk', 'statusKeluar', 'masukRingkas', 'riwayatBody'].forEach(id => { $id(id).innerHTML = ''; });
+  ['mKain', 'mSupplier', 'mHarga', 'kKain', 'kKet', 'rBank', 'rNoRek', 'rNama'].forEach(id => { $id(id).value = ''; });
+  $id('mHarga').dataset.raw = '';
+  perbaruiSaran();
+  tampilOwner(false);
+  $id('statusGate').textContent = pesan || '';
+}
+
+function cekIdle(){
+  if (ownerPin && Date.now() - lastAktivitas > IDLE_KUNCI_MS){
+    kunciOwner('🔒 Terkunci otomatis karena tidak ada aktivitas.');
+  }
+}
+
+async function bukaKunci(){
+  const st = $id('statusGate'), btn = $id('btnBuka'), pin = $id('pinInput').value;
+  if (!pin){ st.textContent = '❌ Isi PIN dulu.'; return; }
+  btn.disabled = true; st.textContent = 'Memeriksa…';
+  try{
+    // Pastikan Code.gs di server sudah versi terbaru (kalau belum, jangan kirim apa pun)
+    const cek = await (await fetch(API_URL + '?action=stok')).json();
+    if (!(cek.v >= 5)){
+      st.textContent = '❌ Server belum diperbarui. Tempel Code.gs terbaru lalu Deploy > Manage deployments > Edit > New version.';
+      return;
+    }
+    const r = await kirim({ action: 'ownerStok', pin: pin });
+    if (r.status !== 'ok'){ st.textContent = '❌ ' + (r.message || 'Gagal membuka'); return; }
+    ownerPin = pin; $id('pinInput').value = '';
+    ownerRolls = r.rolls; lastOwnerJson = JSON.stringify(r.rolls);
+    lastAktivitas = Date.now();
+    st.textContent = '';
+    tampilOwner(true);
+    renderOwner();
+    muatGerak();
+    muatRiwayatOwner();
+    await muatRekeningServer();
+    isiFormRekening();
+  }catch(err){
+    st.textContent = '❌ Gagal terhubung ke server (' + err.message + ')';
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+async function muatOwner(){
+  if (!ownerPin) return;
+  try{
+    const r = await kirim({ action: 'ownerStok', pin: ownerPin });
+    if (r.status !== 'ok'){ if (r.code === 'PIN') kunciOwner('❌ ' + r.message); return; }
+    const j = JSON.stringify(r.rolls);
+    if (j === lastOwnerJson) return;
+    lastOwnerJson = j;
+    ownerRolls = r.rolls;
+    renderOwner();
+  }catch(err){ /* diam; coba lagi pada refresh berikutnya */ }
+}
+
+const gabungJumlah = per => SATUAN.filter(u => per[u] > 0.001).map(u => fmtYd(per[u]) + ' ' + u).join(' + ') || '0';
+
+function renderTotal(){
+  const ada = ownerAda();
+  const per = {};
+  let modal = 0;
+  ada.forEach(r => {
+    per[r.satuan] = (per[r.satuan] || 0) + r.yardSisa;
+    modal += r.yardSisa * r.hargaBeli;
+  });
+  const t = ownerTotal;
+  const kls = n => (n < 0 ? 'out' : 'in');
+  const baris = [
+    ['Total stok barang', `<b>${gabungJumlah(per)}</b><div class="sub">${ada.length} roll tersedia</div>`],
+    ['Nilai modal stok', `<b>Rp ${formatRp(Math.round(modal))}</b><div class="sub">sisa stok × harga beli</div>`],
+    ['Total penjualan', t ? `<b>Rp ${formatRp(t.penjualan)}</b><div class="sub">${t.nota} nota</div>` : '<span class="sub">memuat…</span>'],
+    ['Total keuntungan', t ? `<b class="${kls(t.untung)}">Rp ${formatRp(t.untung)}</b><div class="sub">${t.notaUntung < t.nota
+        ? 'dihitung dari ' + t.notaUntung + ' nota yang memakai stok roll (nota lama tidak punya data modal)'
+        : 'penjualan − modal roll yang terjual'}</div>` : '<span class="sub">memuat…</span>']
+  ];
+  $id('totalBody').innerHTML = baris.map(b => `<tr><td>${b[0]}</td><td class="num">${b[1]}</td></tr>`).join('');
+}
+
+function renderOwner(){
+  const ada = ownerAda();
+
+  // 0. Total keseluruhan
+  renderTotal();
+
+  // 1. Ringkasan per kain + satuan
+  const grup = {};
+  ada.forEach(r => {
+    const k = norm(r.kain) + '|' + r.satuan;
+    if (!grup[k]) grup[k] = { nama: r.kain, satuan: r.satuan, roll: 0, jml: 0 };
+    grup[k].roll++;
+    grup[k].jml += r.yardSisa;
+  });
+  const baris = Object.values(grup).sort((a, b) => a.nama.localeCompare(b.nama) || a.satuan.localeCompare(b.satuan));
+  if (baris.length){
+    const totRoll = baris.reduce((a, g) => a + g.roll, 0);
+    const per = {};
+    baris.forEach(g => { per[g.satuan] = (per[g.satuan] || 0) + g.jml; });
+    $id('ringkasanBody').innerHTML = baris.map(g =>
+      `<tr><td>${esc(g.nama)}</td><td class="num">${g.roll}</td><td class="num"><b>${fmtYd(g.jml)}</b> ${esc(g.satuan)}</td></tr>`
+    ).join('') +
+      `<tr><td><b>Total</b></td><td class="num"><b>${totRoll}</b></td><td class="num"><b>${gabungJumlah(per)}</b></td></tr>`;
+  } else {
+    $id('ringkasanBody').innerHTML = '<tr><td colspan="3">Belum ada stok. Tambahkan lewat form Barang Masuk.</td></tr>';
+  }
+
+  // 2. Daftar roll
+  const tampil = $id('showHabis').checked ? ownerRolls : ada;
+  $id('rollBody').innerHTML = tampil.length ? tampil.map(r => `
+    <tr class="${r.yardSisa > 0.001 ? '' : 'habis'}">
+      <td><b>${esc(r.kode)}</b></td>
+      <td>${esc(r.kain)}<div class="sub">${esc(r.supplier)} · ${esc(r.tanggal)}</div></td>
+      <td class="num">${fmtYd(r.yardSisa)}<div class="sub">/ ${fmtYd(r.yardAwal)} ${esc(r.satuan)}</div></td>
+      <td class="num">Rp ${formatRp(r.hargaBeli)}<div class="sub">/ ${esc(r.satuan)}</div></td>
+    </tr>`).join('') : '<tr><td colspan="4">Tidak ada roll.</td></tr>';
+
+  // 3. Saran isian (nama kain & supplier)
+  perbaruiSaran();
+
+  // 4. Pilihan roll untuk barang keluar manual
+  if (!document.querySelector('#keluarLines .k-line')) tambahBarisKeluar();
+  else hitungKeluar();
+}
+
+/* ---------- Barang masuk ---------- */
+function satuanMasuk(){ return $id('mSatuan').value || 'yard'; }
+
+function gantiSatuanMasuk(){
+  const u = satuanMasuk();
+  $id('lblMHarga').textContent = 'Harga beli /' + u;
+  $id('lblMRoll').textContent = kapital(u) + ' tiap roll (satu baris = satu roll):';
+  document.querySelectorAll('#masukRolls .m-unit').forEach(el => { el.textContent = u; });
+  hitungMasuk();
+}
+
+function tambahRollMasuk(){
+  const div = document.createElement('div');
+  div.className = 'item-row';
+  div.innerHTML = `
+    <span class="bullet">•</span>
+    <input type="number" class="m-yard" placeholder="0" min="0" step="any" inputmode="decimal" oninput="hitungMasuk()">
+    <span class="m-unit">${esc(satuanMasuk())}</span>
+    <button class="del-item" type="button" onclick="this.parentElement.remove(); hitungMasuk();">✕</button>`;
+  $id('masukRolls').appendChild(div);
+  hitungMasuk();
+}
+
+function hitungMasuk(){
+  const ys = [...document.querySelectorAll('#masukRolls .m-yard')].map(i => parseFloat(i.value) || 0).filter(y => y > 0);
+  const total = ys.reduce((a, b) => a + b, 0);
+  const harga = ambilAngkaHarga($id('mHarga'));
+  $id('masukRingkas').textContent =
+    ys.length + ' roll · ' + fmtYd(total) + ' ' + satuanMasuk() + ' · Modal Rp ' + formatRp(Math.round(total * harga));
+}
+
+async function simpanMasuk(){
+  if (sedangMenyimpan) return;
+  const st = $id('statusMasuk'), btn = $id('btnMasuk');
+  const kain = $id('mKain').value.trim();
+  const rolls = [...document.querySelectorAll('#masukRolls .m-yard')].map(i => parseFloat(i.value) || 0).filter(y => y > 0);
+  if (!kain){ st.textContent = '❌ Isi nama kain dulu.'; return; }
+  if (!rolls.length){ st.textContent = '❌ Isi minimal satu roll (jumlah lebih dari 0).'; return; }
+
+  sedangMenyimpan = true; btn.disabled = true; st.textContent = 'Menyimpan…';
+  try{
+    const r = await kirim({
+      action: 'masuk',
+      pin: ownerPin,
+      tanggal: tglIdDariInput($id('mTanggal').value),
+      kain: kain,
+      supplier: $id('mSupplier').value.trim(),
+      satuan: satuanMasuk(),
+      hargaBeli: ambilAngkaHarga($id('mHarga')),
+      rolls: rolls
+    });
+    if (r.status === 'ok'){
+      st.textContent = '✅ ' + rolls.length + ' roll masuk (' + satuanMasuk() + '): ' + r.kode.join(', ');
+      $id('mKain').value = ''; $id('mSupplier').value = '';
+      $id('mHarga').value = ''; $id('mHarga').dataset.raw = '';
+      $id('masukRolls').innerHTML = ''; tambahRollMasuk();
+      muatOwner(); muatGerak();
+    } else {
+      st.textContent = '❌ ' + (r.message || 'Gagal menyimpan');
+      if (r.code === 'PIN') kunciOwner('❌ ' + r.message);
+    }
+  }catch(err){
+    st.textContent = '❌ Gagal terhubung ke server (' + err.message + ')';
+  }finally{
+    sedangMenyimpan = false; btn.disabled = false;
+  }
+}
+
+/* ---------- Barang keluar manual (boleh banyak roll sekaligus) ---------- */
+function satuanKeluar(){ return $id('kSatuan').value || 'yard'; }
+
+function gantiSatuanKeluar(){
+  const u = satuanKeluar();
+  $id('lblKRoll').textContent = kapital(u) + ' yang keluar (satu baris = satu pengambilan):'.replace('yard', u);
+  document.querySelectorAll('#keluarLines .k-unit').forEach(el => { el.textContent = u; });
+  hitungKeluar();
+}
+
+function tambahBarisKeluar(){
+  const div = document.createElement('div');
+  div.className = 'item-row k-line';
+  div.innerHTML = `
+    <span class="bullet">•</span>
+    <input type="number" class="k-jml" min="0" step="any" inputmode="decimal" placeholder="0" oninput="hitungKeluar()">
+    <span class="k-unit">${esc(satuanKeluar())}</span>
+    <button class="del-item" type="button" onclick="hapusBarisKeluar(this)">✕</button>`;
+  $id('keluarLines').appendChild(div);
+  hitungKeluar();
+}
+
+function hapusBarisKeluar(btn){
+  btn.parentElement.remove();
+  if (!document.querySelector('#keluarLines .k-line')) tambahBarisKeluar();
+  else hitungKeluar();
+}
+
+// Roll dipilih otomatis dari nama kain + satuan (kode terkecil dihabiskan dulu), sama seperti di nota
+function alokasiKeluar(){
+  const kain = $id('kKain').value.trim(), sat = satuanKeluar();
+  const butuh = round2([...document.querySelectorAll('#keluarLines .k-jml')]
+    .reduce((a, i) => a + (parseFloat(i.value) || 0), 0));
+  const rolls = ownerAda().filter(r => norm(r.kain) === norm(kain) && r.satuan === sat)
+    .sort((a, b) => a.kode.localeCompare(b.kode));
+  const total = round2(rolls.reduce((a, r) => a + r.yardSisa, 0));
+  const out = { kain: kain, sat: sat, butuh: butuh, total: total, pakai: [], pesan: '' };
+  if (!(butuh > 0)){ out.pesan = 'Isi jumlah yang keluar.'; return out; }
+  if (!kain){ out.pesan = 'Isi nama kain dulu.'; return out; }
+  if (!rolls.length){
+    const lain = SATUAN.filter(u => ownerAda().some(r => norm(r.kain) === norm(kain) && r.satuan === u));
+    out.pesan = lain.length ? 'Stok "' + kain + '" dalam ' + sat + ' tidak ada (tersedia dalam ' + lain.join(', ') + ').'
+                            : 'Stok "' + kain + '" tidak ada.';
+    return out;
+  }
+  if (butuh > total + 0.001){ out.pesan = 'Melebihi stok "' + kain + '" (sisa ' + fmtYd(total) + ' ' + sat + ').'; return out; }
+  let kurang = butuh;
+  for (const r of rolls){
+    if (kurang <= 0.0001) break;
+    const ambil = round2(Math.min(r.yardSisa, kurang));
+    if (ambil > 0){ out.pakai.push({ kode: r.kode, yard: ambil, kain: r.kain, sisa: r.yardSisa }); kurang = round2(kurang - ambil); }
+  }
+  return out;
+}
+
+function hitungKeluar(){
+  const jml = [...document.querySelectorAll('#keluarLines .k-jml')].map(i => parseFloat(i.value) || 0).filter(y => y > 0);
+  const a = alokasiKeluar();
+  $id('keluarRingkas').textContent = jml.length + ' baris · ' + fmtYd(a.butuh) + ' ' + a.sat +
+    (a.kain && a.total > 0 ? ' · stok tersedia ' + fmtYd(a.total) + ' ' + a.sat : '');
+}
+
+async function simpanKeluar(){
+  if (sedangMenyimpan) return;
+  const st = $id('statusKeluar'), btn = $id('btnKeluar');
+  const a = alokasiKeluar();
+  if (a.pesan){ st.textContent = '❌ ' + a.pesan; return; }
+
+  const alasan = $id('kAlasan').value;
+  const ringkas = a.pakai.map(p => '• ' + p.kode + ' (' + p.kain + '): ' + fmtYd(p.yard) + ' ' + a.sat).join('\n');
+  if (!confirm('Catat barang keluar — ' + alasan + ':\n' + ringkas +
+               '\n\nStok akan berkurang dan tidak bisa dibatalkan dari aplikasi. Lanjut?')) return;
+
+  sedangMenyimpan = true; btn.disabled = true; st.textContent = 'Menyimpan…';
+  try{
+    const r = await kirim({
+      action: 'keluar', pin: ownerPin,
+      tanggal: tglIdDariInput($id('kTanggal').value),
+      items: a.pakai.map(p => ({ kode: p.kode, yard: p.yard })),
+      alasan: alasan, keterangan: ($id('kKain').value.trim() + ' ' + $id('kKet').value.trim()).trim()
+    });
+    if (r.status === 'ok'){
+      st.textContent = '✅ ' + fmtYd(a.butuh) + ' ' + a.sat + ' ' + a.kain + ' keluar (dari ' + a.pakai.length + ' roll).';
+      $id('keluarLines').innerHTML = ''; tambahBarisKeluar();
+      $id('kKet').value = '';
+      muatOwner(); muatGerak();
+    } else {
+      st.textContent = '❌ ' + (r.message || 'Gagal menyimpan');
+      if (r.code === 'PIN') kunciOwner('❌ ' + r.message);
+    }
+  }catch(err){
+    st.textContent = '❌ Gagal terhubung ke server (' + err.message + ')';
+  }finally{
+    sedangMenyimpan = false; btn.disabled = false;
+  }
+}
+
+/* ---------- Riwayat pergerakan: barang masuk & keluar (khusus owner) ---------- */
+function barisGerak(list, masuk){
+  const kls = masuk ? 'in' : 'out';
+  const tanda = masuk ? '+' : '−';
+  return list.map(it => {
+    const label = String(it.jenis).replace(' (', ' · ').replace(')', '');
+    return `<tr>
+      <td class="sub">${esc(it.waktu)}</td>
+      <td class="${kls}">${masuk ? '' : esc(label)}<div class="sub">${esc(it.keterangan)}</div></td>
+      <td>${esc(it.kode)}<div class="sub">${esc(it.kain)}</div></td>
+      <td class="num ${kls}">${tanda}${fmtYd(it.jumlah)} ${esc(it.satuan)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function muatGerak(){
+  if (!ownerPin) return;
+  const bm = $id('gerakMasukBody'), bk = $id('gerakKeluarBody');
+  try{
+    const r = await kirim({ action: 'ownerGerak', pin: ownerPin, limit: 15 });
+    if (r.status !== 'ok'){
+      if (r.code === 'PIN') kunciOwner('❌ ' + r.message);
+      else { const m = '<tr><td colspan="4">' + esc(r.message || 'Gagal memuat') + '</td></tr>'; bm.innerHTML = m; bk.innerHTML = m; }
+      return;
+    }
+    bm.innerHTML = r.masuk.length ? barisGerak(r.masuk, true) : '<tr><td colspan="4">Belum ada barang masuk.</td></tr>';
+    bk.innerHTML = r.keluar.length ? barisGerak(r.keluar, false) : '<tr><td colspan="4">Belum ada barang keluar.</td></tr>';
+  }catch(err){
+    const m = '<tr><td colspan="4">Gagal memuat (cek koneksi)</td></tr>';
+    bm.innerHTML = m; bk.innerHTML = m;
+  }
+}
+
+/* =====================================================================
+   SATUAN (yard / kg / meter), BUKTI TRANSFER, REKENING, RIWAYAT OWNER
+   ===================================================================== */
+const SATUAN = ['yard', 'kg', 'meter'];
+
+function satuanKategori(kat){ return (kat && kat.dataset.satuan) || 'yard'; }
+function kapital(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
+function opsiSatuan(pilih, daftar){
+  return (daftar || SATUAN).map(u => `<option value="${u}"${u === pilih ? ' selected' : ''}>${u}</option>`).join('');
+}
+function fmtQty(n){
+  return Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+
+// Satuan berlaku per kain: ganti di satu baris -> semua baris kain itu + total + label harga ikut berubah
+function gantiSatuan(kid, sat){
+  const kat = document.getElementById(kid);
+  if (!kat) return;
+  kat.dataset.satuan = sat;
+  segarkanKategori(kat);
+  hitungUlang();
+}
+
+/* ---------- Bukti transfer ---------- */
+let buktiData = '';   // gambar (JPEG, sudah dikecilkan) dalam bentuk data URL; '' = belum ada
+
+function pilihBukti(){ $id('buktiFile').click(); }
+
+function tampilBukti(ada){
+  $id('buktiKosong').style.display = ada ? 'none' : '';
+  $id('buktiAda').style.display = ada ? '' : 'none';
+}
+
+function hapusBukti(){
+  buktiData = '';
+  $id('buktiPreview').removeAttribute('src');
+  $id('buktiCetak').removeAttribute('src'); $id('buktiCetak').classList.remove('ada');
+  tampilBukti(false);
+  $id('statusBukti').textContent = 'Ikut tercetak di nota dan terkirim saat “Simpan & Sinkron”.';
+}
+
+function kompresGambar(file, maxSisi, mutu){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const skala = Math.min(1, maxSisi / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * skala));
+      const h = Math.max(1, Math.round(img.naturalHeight * skala));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); // PNG transparan -> latar putih
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(c.toDataURL('image/jpeg', mutu));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('gambar tidak bisa dibaca')); };
+    img.src = url;
+  });
+}
+
+async function buktiDipilih(inp){
+  const f = inp.files && inp.files[0];
+  inp.value = ''; // supaya memilih file yang sama lagi tetap memicu event
+  if (!f) return;
+  const st = $id('statusBukti');
+  if (!/^image\//.test(f.type)){ st.textContent = '❌ File harus berupa gambar.'; return; }
+  st.textContent = 'Memproses gambar…';
+  try{
+    buktiData = await kompresGambar(f, 1280, 0.75);
+    $id('buktiPreview').src = buktiData;
+    $id('buktiCetak').src = buktiData; $id('buktiCetak').classList.add('ada');
+    tampilBukti(true);
+    st.textContent = 'Bukti siap (' + Math.round(buktiData.length * 0.75 / 1024) + ' KB). Ikut tercetak & terkirim saat “Simpan & Sinkron”.';
+  }catch(err){
+    st.textContent = '❌ Gagal memproses gambar (' + err.message + ').';
+  }
+}
+
+/* ---------- Ukuran kertas cetak (A6 / 80mm / 58mm) ---------- */
+const KEY_KERTAS = 'nota_kertas_v1';
+function terapkanKertas(){
+  const v = $id('paperWidth').value;
+  const hvs = { a6: '@page{size:A6 portrait; margin:6mm;}', a7: '@page{size:A7 portrait; margin:4mm;}' };
+  $id('pageStyle').textContent = hvs[v] || '@page{size:' + v + 'mm auto; margin:2mm;}';
+  document.body.dataset.kertas = v;
+  try{ localStorage.setItem(KEY_KERTAS, v); }catch(err){ /* abaikan */ }
+}
+function muatKertas(){
+  try{
+    const v = localStorage.getItem(KEY_KERTAS);
+    if (v && [...$id('paperWidth').options].some(o => o.value === v)) $id('paperWidth').value = v;
+  }catch(err){ /* abaikan */ }
+  terapkanKertas();
+}
+
+/* ---------- Rekening pembayaran: diatur owner, tersimpan di server, tercetak di nota ---------- */
+const KEY_REKENING = 'nota_rekening_v2';
+let rekening = { bank: '', noRek: '', nama: '' };
+
+// Contoh hasil: 13463782 BCA A/N RIDWAN DWI
+function teksRekening(r){
+  if (!r || !String(r.noRek || '').trim()) return '';
+  return [String(r.noRek).trim(), String(r.bank || '').trim().toUpperCase(),
+          r.nama && String(r.nama).trim() ? 'A/N ' + String(r.nama).trim().toUpperCase() : '']
+    .filter(Boolean).join(' ');
+}
+
+function tampilRekening(){
+  const t = teksRekening(rekening), el = $id('rekTeks');
+  el.textContent = t || 'belum diatur (isi di tab Owner)';
+  el.classList.toggle('kosong', !t);
+}
+
+async function muatRekeningServer(){
+  try{
+    const r = await (await fetch(API_URL + '?action=rekening')).json();
+    if (r && typeof r.noRek === 'string'){
+      rekening = { bank: r.bank || '', noRek: r.noRek || '', nama: r.nama || '' };
+      try{ localStorage.setItem(KEY_REKENING, JSON.stringify(rekening)); }catch(err){ /* abaikan */ }
+      tampilRekening();
+    }
+  }catch(err){ /* offline: tetap pakai salinan terakhir */ }
+}
+
+function muatRekeningCache(){
+  try{
+    const r = JSON.parse(localStorage.getItem(KEY_REKENING) || 'null');
+    if (r) rekening = { bank: r.bank || '', noRek: r.noRek || '', nama: r.nama || '' };
+  }catch(err){ /* abaikan */ }
+  tampilRekening();
+}
+
+function previewRekening(){
+  $id('rPreview').textContent = teksRekening({ bank: $id('rBank').value, noRek: $id('rNoRek').value, nama: $id('rNama').value }) || '–';
+}
+
+function isiFormRekening(){
+  $id('rBank').value = rekening.bank; $id('rNoRek').value = rekening.noRek; $id('rNama').value = rekening.nama;
+  previewRekening();
+}
+
+async function simpanRekeningOwner(){
+  if (sedangMenyimpan) return;
+  const st = $id('statusRek'), btn = $id('btnRek');
+  const baru = { bank: $id('rBank').value.trim(), noRek: $id('rNoRek').value.trim(), nama: $id('rNama').value.trim() };
+  if (!baru.noRek && (baru.bank || baru.nama)){ st.textContent = '❌ Isi nomor rekening dulu.'; return; }
+  sedangMenyimpan = true; btn.disabled = true; st.textContent = 'Menyimpan…';
+  try{
+    const r = await kirim({ action: 'ownerRekening', pin: ownerPin, bank: baru.bank, noRek: baru.noRek, nama: baru.nama });
+    if (r.status === 'ok'){
+      rekening = baru;
+      try{ localStorage.setItem(KEY_REKENING, JSON.stringify(rekening)); }catch(err){ /* abaikan */ }
+      tampilRekening();
+      st.textContent = '✅ Rekening tersimpan. Nota akan menampilkan: ' + (teksRekening(rekening) || '(kosong)');
+    } else {
+      st.textContent = '❌ ' + (r.message || 'Gagal menyimpan');
+      if (r.code === 'PIN') kunciOwner('❌ ' + r.message);
+    }
+  }catch(err){
+    st.textContent = '❌ Gagal terhubung ke server (' + err.message + ')';
+  }finally{
+    sedangMenyimpan = false; btn.disabled = false;
+  }
+}
+
+// Baris rekening yang belum diatur tidak ikut tercetak
+window.addEventListener('beforeprint', () => {
+  $id('rowRek').classList.toggle('print-hide', !teksRekening(rekening));
+});
+
+/* ---------- Riwayat transaksi (khusus owner) ---------- */
+async function muatRiwayatOwner(){
+  if (!ownerPin) return;
+  const body = $id('riwayatBody');
+  try{
+    const r = await kirim({ action: 'ownerRiwayat', pin: ownerPin, limit: 15 });
+    if (r.status !== 'ok'){
+      if (r.code === 'PIN') kunciOwner('❌ ' + r.message);
+      else body.innerHTML = '<tr><td colspan="5">' + esc(r.message || 'Gagal memuat') + '</td></tr>';
+      return;
+    }
+    ownerTotal = r.total || null;
+    renderTotal();
+    if (!r.items.length){ body.innerHTML = '<tr><td colspan="5">Belum ada transaksi.</td></tr>'; return; }
+    body.innerHTML = r.items.map(it => {
+      const jml = typeof it.totalJumlah === 'number' ? fmtYd(it.totalJumlah) + ' yard' : String(it.totalJumlah || '');
+      const bukti = /^https:\/\//.test(it.bukti || '')
+        ? `<a href="${esc(it.bukti)}" target="_blank" rel="noopener">Lihat</a>`
+        : '<span class="sub">–</span>';
+      const untung = typeof it.untung === 'number'
+        ? `<b class="${it.untung < 0 ? 'out' : 'in'}">Rp ${formatRp(it.untung)}</b>`
+        : '<span class="sub">–</span>';
+      return `<tr>
+        <td><b>${esc(String(it.noNota).padStart(3, '0'))}</b></td>
+        <td>${esc(it.tanggal)}<div class="sub">${esc(it.customer || '-')}${jml ? ' · ' + esc(jml) : ''}</div></td>
+        <td class="num">Rp ${formatRp(it.totalHarga)}</td>
+        <td class="num">${untung}</td>
+        <td class="num">${bukti}</td>
+      </tr>`;
+    }).join('');
+  }catch(err){
+    body.innerHTML = '<tr><td colspan="5">Gagal memuat (cek koneksi)</td></tr>';
+  }
+}
+
+// Inisialisasi
+document.getElementById('tglNota').textContent =
+  new Date().toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year:'numeric' });
+$id('mTanggal').value = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD hari ini
+$id('kTanggal').value = $id('mTanggal').value;
+tambahRollMasuk();
+muatKertas();
+muatRekeningCache();
+muatRekeningServer();
+tambahKategori();
+ambilNomorNota();
+muatStokKasir();
+// refresh tiap 20 detik biar terasa "real-time" di semua HP
+setInterval(() => {
+  if (tabAktif === 'stok' && ownerPin){ muatOwner(); muatGerak(); muatRiwayatOwner(); }
+  if (tabAktif === 'nota' && !sedangMenyimpan) muatStokKasir();
+}, 20000);
+
+// Kunci otomatis kalau mode owner dibiarkan terbuka tanpa aktivitas
+['pointerdown', 'keydown', 'input'].forEach(ev =>
+  $id('viewStok').addEventListener(ev, () => { lastAktivitas = Date.now(); }, true));
+setInterval(cekIdle, 30000);
+</script>
+</body>
+</html>
